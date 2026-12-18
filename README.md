@@ -122,9 +122,7 @@ Desktop AI applications frequently freeze during heavy model inference. Slysh! d
 
 ### Option A: Official Windows Installer (Recommended)
 
-1. Download the latest installer from [GitHub Releases](https://github.com/dabder88/slysh/releases/latest):
-   - **[Slysh-Setup-1.0.4-en.exe](https://github.com/dabder88/slysh/releases/download/v1.0.4/Slysh-Setup-1.0.4-en.exe)** (English setup wizard)
-   - **[Slysh-Setup-1.0.4-ru.exe](https://github.com/dabder88/slysh/releases/download/v1.0.4/Slysh-Setup-1.0.4-ru.exe)** (Русский мастер установки)
+1. Download the latest installer from [GitHub Releases](https://github.com/dabder88/slysh/releases/latest)
 2. Run the installer and launch Slysh! from your desktop or Start Menu.
 3. In Settings, choose whether to download offline GigaAM/Whisper models or connect free cloud API keys (Groq, Gladia).
 
@@ -187,7 +185,7 @@ Slysh! is proprietary software made available free of charge for personal, priva
 Slysh! is developed independently without venture capital, ads, or paid subscriptions. If Slysh! helps you in your daily work:
 - Star this repository on GitHub.
 - Support the author via [Lava.top](https://app.lava.top/brutalsweet?donate=open&currency=USD).
-- Contact: Telegram [@dabder88](https://t.me/dabder88) | Email: [dabder@mail.ru](mailto:dabder@mail.ru)
+- Contact: Telegram [@dabder88](https://t.me/dabder88)
 
 <p align="left">
   <a href="https://t.me/dabder88"><img src="https://img.shields.io/badge/Telegram-@dabder88-229ED9?style=for-the-badge&logo=telegram&logoColor=white" alt="Telegram"></a>
