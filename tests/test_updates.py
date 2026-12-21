@@ -261,3 +261,47 @@ def test_start_download_repeat_no_deadlock(monkeypatch, tmp_path: Path):
     with updates._lock:
         updates._state["phase"] = "idle"
         updates._state["pending"] = None
+
+
+def test_http_json_passes_ssl_context(monkeypatch):
+    import io
+    import ssl
+
+    seen: dict[str, object] = {}
+
+    class _FakeResp(io.BytesIO):
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def fake_urlopen(req, timeout=None, context=None):
+        seen["timeout"] = timeout
+        seen["context"] = context
+        return _FakeResp(b'{"tag_name": "v1.0.9"}')
+
+    monkeypatch.setattr(updates.urllib.request, "urlopen", fake_urlopen)
+    data = updates._http_json("https://api.github.com/repos/dabder88/slysh/releases/latest")
+    assert data == {"tag_name": "v1.0.9"}
+    assert isinstance(seen["context"], ssl.SSLContext)
+
+
+def test_open_download_attaches_https_ssl_handler(monkeypatch):
+    built_handlers: list[object] = []
+
+    class _FakeOpener:
+        def open(self, req, timeout=None):
+            return ("opened", req.full_url, timeout)
+
+    def fake_build_opener(*handlers):
+        built_handlers.extend(handlers)
+        return _FakeOpener()
+
+    monkeypatch.setattr(updates.urllib.request, "build_opener", fake_build_opener)
+    res = updates._open_download(
+        "https://objects.githubusercontent.com/github-production-release-asset/1.exe"
+    )
+    assert res[0] == "opened"
+    assert any(isinstance(h, updates._ValidatingRedirectHandler) for h in built_handlers)
+    assert any(isinstance(h, updates.urllib.request.HTTPSHandler) for h in built_handlers)

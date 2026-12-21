@@ -19,6 +19,7 @@ from typing import Any
 from slysh.compute import _read_settings, mutate_settings
 from slysh.paths import app_dir, install_root
 from slysh.release_version import github_repo_slug, installed_app_layout, release_version
+from slysh.ssl_ctx import default_ssl_context
 from slysh.subprocess_win import subprocess_no_console_kwargs
 from slysh.ui_locale import UI_LOCALES, load_ui_locale
 
@@ -177,7 +178,7 @@ def _github_headers() -> dict[str, str]:
 
 def _http_json(url: str, timeout: float = 45.0) -> dict[str, Any]:
     req = urllib.request.Request(url, headers=_github_headers(), method="GET")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with urllib.request.urlopen(req, timeout=timeout, context=default_ssl_context()) as resp:
         body = resp.read()
     data = json.loads(body.decode("utf-8"))
     if not isinstance(data, dict):
@@ -485,7 +486,10 @@ def _download_request_headers() -> dict[str, str]:
 
 def _open_download(url: str, timeout: float = 120.0):
     _validate_download_url(url)
-    opener = urllib.request.build_opener(_ValidatingRedirectHandler())
+    opener = urllib.request.build_opener(
+        _ValidatingRedirectHandler(),
+        urllib.request.HTTPSHandler(context=default_ssl_context()),
+    )
     req = urllib.request.Request(url, headers=_download_request_headers(), method="GET")
     return opener.open(req, timeout=timeout)
 

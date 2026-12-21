@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import ssl
 import sys
 import urllib.error
 import urllib.request
@@ -34,7 +35,14 @@ def _fetch_github_release(url: str) -> dict:
     if token:
         headers["Authorization"] = f"Bearer {token}"
     req = urllib.request.Request(url, headers=headers)
-    with urllib.request.urlopen(req, timeout=45.0) as resp:
+    ctx = ssl.create_default_context()
+    try:
+        import certifi
+
+        ctx.load_verify_locations(cafile=certifi.where())
+    except Exception:
+        pass
+    with urllib.request.urlopen(req, timeout=45.0, context=ctx) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 

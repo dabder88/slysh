@@ -1,8 +1,9 @@
 [project]
 name = "slysh"
-version = "1.0.8"
+version = "1.0.9"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+  "certifi>=2024.8.30",
   "fastapi>=0.115",
   "uvicorn>=0.34",
   "pywebview>=5",

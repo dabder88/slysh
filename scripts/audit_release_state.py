@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import ssl
 import subprocess
 import sys
 import urllib.request
@@ -47,8 +48,15 @@ def _github_latest(repo: str) -> dict:
             "User-Agent": "slysh-audit-release",
         },
     )
+    ctx = ssl.create_default_context()
     try:
-        with urllib.request.urlopen(req, timeout=30.0) as resp:
+        import certifi
+
+        ctx.load_verify_locations(cafile=certifi.where())
+    except Exception:
+        pass
+    try:
+        with urllib.request.urlopen(req, timeout=30.0, context=ctx) as resp:
             data = json.loads(resp.read().decode("utf-8"))
     except Exception as exc:
         return {"error": str(exc)}
