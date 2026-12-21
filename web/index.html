@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <title>Slysh!</title>
   <link rel="icon" href="/branding/favicon-32.png" type="image/png" sizes="32x32">
-  <link rel="stylesheet" href="/app.css?v=155">
+  <link rel="stylesheet" href="/app.css?v=156">
   <style>
     .boot-error {
       position: fixed;
@@ -1442,19 +1442,39 @@
     </div>
   </div>
 
-  <div id="update-modal" class="modal" hidden>
-    <div class="modal-card update-modal-card" role="dialog" aria-labelledby="update-modal-title">
-      <h2 id="update-modal-title" data-i18n="updates.title">Обновление Slysh</h2>
-      <p id="update-modal-status" class="hint" aria-live="polite"></p>
-      <p id="update-modal-version-line" class="hint" hidden></p>
-      <div id="update-modal-notes" class="update-modal-notes hint" hidden></div>
-      <progress id="update-modal-progress" class="engine-setup-progress" max="100" hidden></progress>
-      <p id="update-modal-progress-label" class="hint" hidden></p>
-      <div class="modal-actions modal-actions--stack">
-        <button type="button" id="update-modal-download" class="btn-primary" hidden data-i18n="updates.download">Скачать</button>
-        <button type="button" id="update-modal-apply" class="btn-primary" hidden data-i18n="updates.install">Установить</button>
-        <button type="button" id="update-modal-github" class="btn-outline" hidden data-i18n="updates.openRelease">Открыть на GitHub</button>
-        <button type="button" id="update-modal-close" class="ghost" data-i18n="page.0ec753be8df9">Отмена</button>
+  <div id="update-modal" class="modal slysh-onboarding-modal update-modal-bento" hidden>
+    <div class="modal-card slysh-modal-card update-modal-card" role="dialog" aria-labelledby="update-modal-title">
+      <div class="update-modal-head p-6 pb-4 space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <span id="update-modal-badge" class="onboarding-badge update-modal-badge is-info font-bold px-2.5 py-0.5 rounded-full font-mono" data-i18n="updates.badgeChecking">Проверка</span>
+          <button type="button" id="update-modal-x" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 transition text-xs" data-i18n-title="page.4ae50d30739d" title="Закрыть" aria-label="Закрыть">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+        <h2 id="update-modal-title" class="onboarding-title tracking-tight" data-i18n="updates.title">Обновление Slysh!</h2>
+        <p id="update-modal-status" class="update-modal-status onboarding-lead text-slate-600" aria-live="polite"></p>
+        <p id="update-modal-version-line" class="update-modal-version-pill font-mono" hidden></p>
+      </div>
+      <div class="update-modal-body px-6 pb-4 space-y-4">
+        <div id="update-modal-notes" class="update-modal-notes" hidden></div>
+        <div id="update-modal-progress-wrap" class="update-modal-progress-wrap space-y-2" hidden>
+          <div class="flex items-center justify-between gap-2 onboarding-meta">
+            <span id="update-modal-progress-label" class="update-modal-progress-label font-mono font-bold text-slate-800" hidden></span>
+            <span id="update-modal-progress-pct" class="update-modal-progress-pct font-mono font-bold text-blue-600"></span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-slate-100 p-0.5 border border-slate-200 overflow-hidden">
+            <div id="update-modal-progress-fill" class="h-full bg-blue-600 slysh-progress-animated rounded-full transition-all duration-300" style="width: 0%;"></div>
+          </div>
+          <progress id="update-modal-progress" class="engine-setup-progress settings-bento-progress-native" max="100" hidden aria-hidden="true"></progress>
+        </div>
+      </div>
+      <div class="update-modal-footer px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col gap-2">
+        <button type="button" id="update-modal-download" class="update-btn-primary" hidden data-i18n="updates.download">Скачать</button>
+        <button type="button" id="update-modal-apply" class="update-btn-primary" hidden data-i18n="updates.install">Установить</button>
+        <div class="update-modal-footer-row flex items-center gap-2">
+          <button type="button" id="update-modal-github" class="update-btn-secondary flex-1" hidden data-i18n="updates.openRelease">Открыть на GitHub</button>
+          <button type="button" id="update-modal-close" class="update-btn-ghost flex-1" data-i18n="page.0ec753be8df9">Отмена</button>
+        </div>
       </div>
     </div>
   </div>
@@ -1551,6 +1571,10 @@
             </svg>
           </button>
           <pre id="engine-setup-log" class="slysh-terminal-log mt-3 rounded-2xl p-4 font-mono max-h-48 overflow-y-auto shadow-inner" hidden></pre>
+          <button type="button" id="engine-setup-log-copy" class="onboarding-btn-ghost slysh-log-copy-btn w-full flex items-center justify-center gap-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 transition" hidden>
+            <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+            <span data-i18n="firstRun.engineCopyLog">Копировать логи</span>
+          </button>
         </div>
         <p id="engine-setup-status" class="hint px-6 pb-4 text-emerald-700" hidden></p>
       </div>
@@ -1905,6 +1929,10 @@
           <span data-i18n="settings.downloadEnginePackages">Скачать пакеты расшифровки</span>
         </button>
         <pre id="engine-setup-settings-log" class="engine-setup-log" hidden></pre>
+        <button type="button" id="engine-setup-settings-log-copy" class="btn-outline slysh-log-copy-btn settings-reload-btn" hidden>
+          <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+          <span data-i18n="firstRun.engineCopyLog">Копировать логи</span>
+        </button>
       </div>
 
       <div id="engine-resync-settings" class="settings-engine-block settings-bento-tile" hidden>
@@ -2552,7 +2580,7 @@
       "/js/orphan-files-table.js": "/js/orphan-files-table.js?v=46",
       "/js/queue.js": "/js/queue.js?v=53",
       "/js/router.js": "/js/router.js?v=53",
-      "/js/shell.js": "/js/shell.js?v=99",
+      "/js/shell.js": "/js/shell.js?v=100",
       "/js/state.js": "/js/state.js?v=45",
       "/js/transcripts.js": "/js/transcripts.js?v=48",
       "/js/version.js": "/js/version.js?v=45",

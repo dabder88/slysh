@@ -1437,31 +1437,199 @@
     margin: 0;
   }
 
+  .update-modal-card {
+    width: min(500px, 100%);
+  }
+
+  .update-modal-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+
+  .update-modal-badge.is-ready {
+    border-color: #a7f3d0;
+    background: #ecfdf5;
+    color: #047857;
+  }
+
+  .update-modal-badge.is-neutral {
+    border-color: #e2e8f0;
+    background: #f1f5f9;
+    color: #475569;
+  }
+
+  .update-modal-badge.is-error {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+  }
+
+  .update-modal-status {
+    margin: 0;
+  }
+
+  .update-modal-version-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 4px 0 0;
+    padding: 4px 10px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .update-modal-body:empty,
+  .update-modal-body:not(:has(> :not([hidden]))) {
+    display: none;
+  }
+
   .update-modal-notes {
-    max-height: 14rem;
-    overflow: auto;
-    margin: 0.5rem 0 0;
+    max-height: 15rem;
+    overflow-y: auto;
+    padding: 14px 16px;
+    border-radius: 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+
+  .update-modal-notes-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0 0 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
   }
 
   .update-modal-meta {
-    margin: 0 0 0.35rem;
+    margin: 0;
+    font-size: 12px;
+    color: #64748b;
+    white-space: nowrap;
   }
 
   .update-modal-whats-new {
-    margin: 0.5rem 0 0.25rem;
-    font-weight: 600;
-    font-size: 13px;
+    margin: 0;
+    font-weight: 700;
+    font-size: 14px;
+    color: #0f172a;
   }
 
   .update-modal-summary {
     margin: 0;
-    padding-left: 1.15rem;
-    font-size: 13px;
-    color: var(--on-surface-variant);
+    padding: 0;
+    list-style: none;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #334155;
+  }
+
+  .update-modal-summary li {
+    position: relative;
+    padding-left: 16px;
+  }
+
+  .update-modal-summary li::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0.55em;
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: #2563eb;
   }
 
   .update-modal-summary li + li {
-    margin-top: 0.35rem;
+    margin-top: 8px;
+  }
+
+  .update-modal-progress-wrap {
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+  }
+
+  .update-modal-progress-label,
+  .update-modal-progress-pct {
+    font-size: 13px;
+    line-height: 1.4;
+  }
+
+  .update-modal-bento .settings-bento-progress-native {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  #update-modal-progress-fill.is-ready {
+    background-color: #10b981;
+    background-image: none;
+    animation: none;
+  }
+
+  .update-modal-footer button {
+    border-radius: 12px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.3;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    cursor: pointer;
+  }
+
+  .update-modal-footer .update-btn-primary {
+    width: 100%;
+    border: 1px solid #2563eb;
+    background: #2563eb;
+    color: #ffffff;
+  }
+
+  .update-modal-footer .update-btn-primary:hover {
+    background: #1d4ed8;
+    border-color: #1d4ed8;
+    color: #ffffff;
+  }
+
+  .update-modal-footer .update-btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .update-modal-footer .update-btn-secondary {
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #1e293b;
+  }
+
+  .update-modal-footer .update-btn-secondary:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+    color: #0f172a;
+  }
+
+  .update-modal-footer .update-btn-ghost {
+    border: 1px solid #cbd5e1;
+    background: transparent;
+    color: #475569;
+  }
+
+  .update-modal-footer .update-btn-ghost:hover {
+    background: #e2e8f0;
+    border-color: #94a3b8;
+    color: #0f172a;
   }
 
   .settings-app-version {
@@ -3371,10 +3539,21 @@
     font-weight: 600;
   }
 
-  .modal-actions button:not(.ghost) {
+  .modal-actions button:not(.ghost):not(.btn-outline) {
     border: none;
     background: var(--primary);
     color: var(--on-primary);
+  }
+
+  .modal-actions .btn-outline {
+    background: var(--surface-container-lowest);
+    color: var(--primary);
+    border: 1px solid var(--primary);
+  }
+
+  .modal-actions .btn-outline:hover {
+    background: var(--surface-container);
+    color: var(--primary);
   }
 
   .modal-actions .ghost {
@@ -3580,6 +3759,19 @@
     line-height: 1.6;
     white-space: pre-wrap;
     word-break: break-word;
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: text;
+  }
+
+  .engine-setup-log {
+    user-select: text;
+    -webkit-user-select: text;
+    cursor: text;
+  }
+
+  .slysh-log-copy-btn .material-symbols-outlined {
+    font-size: 16px;
   }
 
   .engine-setup-modal .settings-bento-progress-native {

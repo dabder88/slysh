@@ -472,19 +472,44 @@ function initLocaleSettings() {
   syncLocaleRadios();
 }
 
+async function copyTextToClipboard(text) {
+  const value = String(text || "");
+  if (!value) {
+    return false;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    await navigator.clipboard.writeText(value);
+    return true;
+  }
+  const area = document.createElement("textarea");
+  area.value = value;
+  area.style.position = "fixed";
+  area.style.opacity = "0";
+  document.body.appendChild(area);
+  area.select();
+  document.execCommand("copy");
+  area.remove();
+  return true;
+}
+
 function initAppUpdates() {
   const wrap = document.getElementById("nav-check-updates-wrap");
   const openBtn = document.getElementById("btn-check-updates");
   const modal = document.getElementById("update-modal");
+  const badgeEl = document.getElementById("update-modal-badge");
   const statusEl = document.getElementById("update-modal-status");
   const versionLine = document.getElementById("update-modal-version-line");
   const notesEl = document.getElementById("update-modal-notes");
+  const progressWrap = document.getElementById("update-modal-progress-wrap");
   const progressEl = document.getElementById("update-modal-progress");
+  const progressFill = document.getElementById("update-modal-progress-fill");
+  const progressPct = document.getElementById("update-modal-progress-pct");
   const progressLabel = document.getElementById("update-modal-progress-label");
   const downloadBtn = document.getElementById("update-modal-download");
   const applyBtn = document.getElementById("update-modal-apply");
   const githubBtn = document.getElementById("update-modal-github");
   const closeBtn = document.getElementById("update-modal-close");
+  const closeXBtn = document.getElementById("update-modal-x");
   const versionSettings = document.getElementById("settings-app-version");
   const sidebarVersion = document.getElementById("sidebar-app-version");
   const aboutLink = document.getElementById("nav-about");
@@ -546,6 +571,15 @@ function initAppUpdates() {
     }).format(dt);
   }
 
+  function setUpdateBadge(kind, key) {
+    if (!badgeEl) {
+      return;
+    }
+    badgeEl.classList.remove("is-info", "is-ready", "is-neutral", "is-error");
+    badgeEl.classList.add(`is-${kind}`);
+    badgeEl.textContent = t(key);
+  }
+
   function renderUpdateReleaseNotes(result) {
     if (!notesEl) {
       return;
@@ -566,19 +600,22 @@ function initAppUpdates() {
       notesEl.hidden = true;
       return;
     }
+    const head = document.createElement("div");
+    head.className = "update-modal-notes-head";
+    const heading = document.createElement("p");
+    heading.className = "update-modal-whats-new";
+    heading.textContent = t("updates.whatsNew");
+    head.appendChild(heading);
     const dateText =
       formatReleaseDateFromIso(result?.release_published_at) ||
       String(result?.release_published_date || "").trim();
     if (dateText) {
-      const dateLine = document.createElement("p");
-      dateLine.className = "update-modal-meta hint";
-      dateLine.textContent = t("updates.releaseDate", { date: dateText });
-      notesEl.appendChild(dateLine);
+      const dateLine = document.createElement("span");
+      dateLine.className = "update-modal-meta";
+      dateLine.textContent = dateText;
+      head.appendChild(dateLine);
     }
-    const heading = document.createElement("p");
-    heading.className = "update-modal-whats-new";
-    heading.textContent = t("updates.whatsNew");
-    notesEl.appendChild(heading);
+    notesEl.appendChild(head);
     const list = document.createElement("ul");
     list.className = "update-modal-summary";
     for (const line of bullets.slice(0, 5)) {
@@ -599,9 +636,21 @@ function initAppUpdates() {
 
   function resetModalUi() {
     stopPoll();
+    setUpdateBadge("neutral", "updates.badgeChecking");
+    if (progressWrap) {
+      progressWrap.hidden = true;
+    }
     if (progressEl) {
       progressEl.hidden = true;
       progressEl.value = 0;
+    }
+    if (progressFill) {
+      progressFill.style.width = "0%";
+      progressFill.classList.remove("is-ready");
+      progressFill.classList.add("slysh-progress-animated");
+    }
+    if (progressPct) {
+      progressPct.textContent = "";
     }
     if (progressLabel) {
       progressLabel.hidden = true;
@@ -630,13 +679,46 @@ function initAppUpdates() {
     const phase = status?.phase || "idle";
     const total = Number(status?.bytes_total) || 0;
     const done = Number(status?.bytes_done) || 0;
-    if (phase === "downloading" && progressEl) {
-      progressEl.hidden = false;
+    if (phase === "downloading") {
+      setUpdateBadge("info", "updates.badgeDownloading");
+      if (progressWrap) {
+        progressWrap.hidden = false;
+      }
+      let pct = 0;
       if (total > 0) {
-        progressEl.indeterminate = false;
-        progressEl.value = Math.min(100, Math.round((done / total) * 100));
+        pct = Math.min(100, Math.round((done / total) * 100));
+        if (progressEl) {
+          progressEl.hidden = false;
+          progressEl.indeterminate = false;
+          progressEl.value = pct;
+        }
+        if (progressFill) {
+          progressFill.classList.remove("is-ready");
+          progressFill.classList.add("slysh-progress-animated");
+          progressFill.style.width = `${Math.max(4, pct)}%`;
+        }
+        if (progressPct) {
+          const doneMb = (done / (1024 * 1024)).toFixed(1);
+          const totalMb = (total / (1024 * 1024)).toFixed(1);
+          progressPct.textContent = t("updates.progressMiB", {
+            percent: pct,
+            done: doneMb,
+            total: totalMb,
+          });
+        }
       } else {
-        progressEl.indeterminate = true;
+        if (progressEl) {
+          progressEl.hidden = false;
+          progressEl.indeterminate = true;
+        }
+        if (progressFill) {
+          progressFill.classList.remove("is-ready");
+          progressFill.classList.add("slysh-progress-animated");
+          progressFill.style.width = "35%";
+        }
+        if (progressPct) {
+          progressPct.textContent = "…";
+        }
       }
       if (progressLabel) {
         progressLabel.hidden = false;
@@ -645,10 +727,22 @@ function initAppUpdates() {
     }
     if (phase === "ready") {
       stopPoll();
+      setUpdateBadge("ready", "updates.badgeReady");
+      if (progressWrap) {
+        progressWrap.hidden = false;
+      }
       if (progressEl) {
         progressEl.hidden = false;
         progressEl.indeterminate = false;
         progressEl.value = 100;
+      }
+      if (progressFill) {
+        progressFill.style.width = "100%";
+        progressFill.classList.remove("slysh-progress-animated");
+        progressFill.classList.add("is-ready");
+      }
+      if (progressPct) {
+        progressPct.textContent = "100%";
       }
       if (progressLabel) {
         progressLabel.hidden = false;
@@ -662,6 +756,7 @@ function initAppUpdates() {
     }
     if (phase === "error" && statusEl) {
       stopPoll();
+      setUpdateBadge("error", "updates.badgeError");
       statusEl.textContent = status.error || t("updates.checkFailed");
       downloadBtn?.removeAttribute("hidden");
     }
@@ -693,11 +788,18 @@ function initAppUpdates() {
       lastCheck = result;
       if (versionLine) {
         versionLine.hidden = false;
-        versionLine.textContent = t("updates.currentVersion", {
-          version: result.current_version,
-        });
+        versionLine.textContent =
+          result.has_update && result.latest_version
+            ? t("updates.versionTransition", {
+                current: result.current_version,
+                latest: result.latest_version,
+              })
+            : t("updates.currentVersion", {
+                version: result.current_version,
+              });
       }
       if (result.has_update) {
+        setUpdateBadge("info", "updates.badgeAvailable");
         if (statusEl) {
           statusEl.textContent = t("updates.available", { version: result.latest_version });
         }
@@ -705,20 +807,24 @@ function initAppUpdates() {
         if (result.expected_sha256) {
           downloadBtn?.removeAttribute("hidden");
         } else if (statusEl) {
+          setUpdateBadge("error", "updates.badgeError");
           statusEl.textContent = t("updates.missingSha256");
           downloadBtn?.setAttribute("hidden", "");
         }
         githubBtn?.removeAttribute("hidden");
       } else if (result.newer_than_release) {
+        setUpdateBadge("neutral", "updates.badgeUpToDate");
         if (statusEl) {
           statusEl.textContent = t("updates.newerThanRelease");
         }
       } else {
+        setUpdateBadge("ready", "updates.badgeUpToDate");
         if (statusEl) {
           statusEl.textContent = t("updates.upToDate", { version: result.current_version });
         }
       }
     } catch (err) {
+      setUpdateBadge("error", "updates.badgeError");
       if (statusEl) {
         statusEl.textContent = err?.message || t("updates.checkFailed");
       }
@@ -813,18 +919,7 @@ function initAppUpdates() {
     }
     const label = `${t("common.appName")} v${currentAppVersion}`;
     try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(label);
-      } else {
-        const area = document.createElement("textarea");
-        area.value = label;
-        area.style.position = "fixed";
-        area.style.opacity = "0";
-        document.body.appendChild(area);
-        area.select();
-        document.execCommand("copy");
-        area.remove();
-      }
+      await copyTextToClipboard(label);
       showToast(t("common.appVersionCopied", { version: label }));
     } catch (err) {
       reportError(t("common.appName"), err);
@@ -849,6 +944,7 @@ function initAppUpdates() {
     openExternalUrl(supportUrl, "nav.supportThanks");
   });
   closeBtn?.addEventListener("click", () => closeModal());
+  closeXBtn?.addEventListener("click", () => closeModal());
   modal?.addEventListener("click", (event) => {
     if (event.target === modal) {
       closeModal();
@@ -2379,6 +2475,9 @@ function initEngineSetup() {
   const confirmBackBtn = document.getElementById("engine-packages-confirm-back");
   const confirmLaterBtn = document.getElementById("engine-packages-confirm-later");
   const logEl = document.getElementById("engine-setup-log");
+  const logCopyBtn = document.getElementById("engine-setup-log-copy");
+  const installBadgeEl = document.getElementById("engine-setup-installing-badge");
+  const installTitleEl = document.getElementById("engine-setup-install-title");
   const statusEl = document.getElementById("engine-setup-status");
   const progressWrap = document.getElementById("engine-setup-progress-wrap");
   const progressEl = document.getElementById("engine-setup-progress");
@@ -2399,7 +2498,9 @@ function initEngineSetup() {
   const settingsBtn = document.getElementById("btn-install-engine");
   const repairBtn = document.getElementById("btn-engine-repair");
   const settingsLog = document.getElementById("engine-setup-settings-log");
+  const settingsLogCopyBtn = document.getElementById("engine-setup-settings-log-copy");
   const settingsError = document.getElementById("engine-setup-settings-error");
+  let latestEngineLogText = "";
   let pollTimer = null;
   let logExpanded = false;
   let firstRunInstall = false;
@@ -2663,6 +2764,62 @@ function initEngineSetup() {
     }
   }
 
+  function isSelectionInside(el) {
+    if (!el) {
+      return false;
+    }
+    const sel = window.getSelection?.();
+    if (!sel || sel.isCollapsed) {
+      return false;
+    }
+    return (
+      (sel.anchorNode && el.contains(sel.anchorNode)) ||
+      (sel.focusNode && el.contains(sel.focusNode))
+    );
+  }
+
+  function syncSelectableLog(el, copyBtn, text, visible) {
+    if (copyBtn) {
+      copyBtn.hidden = !visible;
+    }
+    if (!el) {
+      return;
+    }
+    const wasHidden = el.hidden;
+    el.hidden = !visible;
+    if (!visible) {
+      if (el.textContent) {
+        el.textContent = "";
+      }
+      return;
+    }
+    if (el.textContent === text) {
+      return;
+    }
+    if (isSelectionInside(el)) {
+      return;
+    }
+    const wasAtBottom =
+      wasHidden || el.scrollHeight - el.scrollTop - el.clientHeight < 28;
+    el.textContent = text;
+    if (wasAtBottom) {
+      el.scrollTop = el.scrollHeight;
+    }
+  }
+
+  function setInstallModeCopy(isResync) {
+    if (installBadgeEl) {
+      installBadgeEl.textContent = t(
+        isResync ? "updates.engineResyncBadge" : "firstRun.engineInstallingBadge",
+      );
+    }
+    if (installTitleEl) {
+      installTitleEl.textContent = t(
+        isResync ? "updates.engineResyncTitle" : "firstRun.engineInstallTitle",
+      );
+    }
+  }
+
   function engineNeedsResync(status) {
     return Boolean(
       status &&
@@ -2681,22 +2838,10 @@ function initEngineSetup() {
       resyncBlock.hidden = !engineNeedsResync(status) || Boolean(status.installing);
     }
     const logText = status.log_tail || "";
-    if (logEl) {
-      const showLog =
-        logText && (!status.installing || logExpanded);
-      logEl.hidden = !showLog;
-      logEl.textContent = logText;
-      if (showLog) {
-        logEl.scrollTop = logEl.scrollHeight;
-      }
-    }
-    if (settingsLog) {
-      settingsLog.hidden = !logText;
-      settingsLog.textContent = logText;
-      if (logText) {
-        settingsLog.scrollTop = settingsLog.scrollHeight;
-      }
-    }
+    latestEngineLogText = logText;
+    const showModalLog = Boolean(logText && (!status.installing || logExpanded));
+    syncSelectableLog(logEl, logCopyBtn, logText, showModalLog);
+    syncSelectableLog(settingsLog, settingsLogCopyBtn, logText, Boolean(logText));
     if (settingsError) {
       if (missing && status.error) {
         settingsError.hidden = false;
@@ -2785,6 +2930,7 @@ function initEngineSetup() {
     offerModelAfterPackages = Boolean(fromFirstRun);
     installFinishHandled = false;
     clearInstallSuccessTimer();
+    setInstallModeCopy(false);
     if (modal) {
       modal.hidden = false;
     }
@@ -2805,9 +2951,12 @@ function initEngineSetup() {
     }
   }
 
-  async function startEngineRepair() {
+  async function startEngineRepair({ auto = false } = {}) {
+    firstRunInstall = false;
+    offerModelAfterPackages = false;
     installFinishHandled = false;
     clearInstallSuccessTimer();
+    setInstallModeCopy(true);
     if (modal) {
       modal.hidden = false;
     }
@@ -2821,6 +2970,8 @@ function initEngineSetup() {
       apply(status);
       if (status.installing) {
         startPoll();
+      } else if (auto && modal && !status.error) {
+        modal.hidden = true;
       }
     } catch (err) {
       reportError(t("settings.engineSetup"), err);
@@ -2946,6 +3097,24 @@ function initEngineSetup() {
   });
   confirmLaterBtn?.addEventListener("click", () => dismiss());
 
+  async function copyEngineLog() {
+    if (!latestEngineLogText) {
+      return;
+    }
+    try {
+      await copyTextToClipboard(latestEngineLogText);
+      showToast("firstRun.engineLogCopied");
+    } catch (err) {
+      reportError(t("settings.engineSetup"), err);
+    }
+  }
+  logCopyBtn?.addEventListener("click", () => {
+    copyEngineLog();
+  });
+  settingsLogCopyBtn?.addEventListener("click", () => {
+    copyEngineLog();
+  });
+
   logToggle?.addEventListener("click", () => {
     logExpanded = !logExpanded;
     if (logChevron) {
@@ -2960,6 +3129,18 @@ function initEngineSetup() {
     .then((status) => {
       if (
         engineNeedsResync(status) &&
+        !status.installing &&
+        !status.error &&
+        !sessionStorage.getItem("slysh-engine-auto-resync")
+      ) {
+        sessionStorage.setItem("slysh-engine-auto-resync", "1");
+        showToast("updates.engineResyncAuto");
+        startEngineRepair({ auto: true });
+        return;
+      }
+      if (
+        engineNeedsResync(status) &&
+        status.error &&
         !sessionStorage.getItem("slysh-engine-resync-hint")
       ) {
         sessionStorage.setItem("slysh-engine-resync-hint", "1");
