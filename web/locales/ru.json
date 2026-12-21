@@ -91,6 +91,8 @@
     "all": "Все",
     "any": "Любой",
     "appVersionShort": "v{version}",
+    "appVersionCopyTitle": "Нажмите, чтобы скопировать версию",
+    "appVersionCopied": "Версия скопирована: {version}",
     "back": "Назад",
     "batch": "Пакет",
     "browse": "Обзор…",

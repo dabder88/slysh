@@ -91,6 +91,8 @@
     "all": "All",
     "any": "Any",
     "appVersionShort": "v{version}",
+    "appVersionCopyTitle": "Click to copy version",
+    "appVersionCopied": "Version copied: {version}",
     "back": "Back",
     "batch": "Batch",
     "browse": "Browse…",

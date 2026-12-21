@@ -492,6 +492,7 @@ function initAppUpdates() {
   let pollTimer = null;
   let lastCheck = null;
   let releasesUrl = "";
+  let currentAppVersion = "";
 
   function wireExternalNavLink(link, url) {
     if (!link) {
@@ -787,8 +788,13 @@ function initAppUpdates() {
         versionSettings.textContent = t("updates.currentVersion", { version: info.version });
       }
       if (sidebarVersion && info.version) {
+        currentAppVersion = String(info.version).trim();
         sidebarVersion.hidden = false;
-        sidebarVersion.textContent = t("common.appVersionShort", { version: info.version });
+        sidebarVersion.textContent = t("common.appVersionShort", { version: currentAppVersion });
+        sidebarVersion.title = t("common.appVersionCopyTitle");
+        sidebarVersion.setAttribute("role", "button");
+        sidebarVersion.setAttribute("tabindex", "0");
+        sidebarVersion.classList.add("is-copyable");
       }
       wireExternalNavLink(aboutLink, aboutUrl);
       wireExternalNavLink(supportLink, supportUrl);
@@ -800,6 +806,38 @@ function initAppUpdates() {
 
   openBtn?.addEventListener("click", () => {
     runCheck().catch((err) => reportError(t("updates.title"), err));
+  });
+  async function copySidebarVersion() {
+    if (!currentAppVersion) {
+      return;
+    }
+    const label = `${t("common.appName")} v${currentAppVersion}`;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(label);
+      } else {
+        const area = document.createElement("textarea");
+        area.value = label;
+        area.style.position = "fixed";
+        area.style.opacity = "0";
+        document.body.appendChild(area);
+        area.select();
+        document.execCommand("copy");
+        area.remove();
+      }
+      showToast(t("common.appVersionCopied", { version: label }));
+    } catch (err) {
+      reportError(t("common.appName"), err);
+    }
+  }
+  sidebarVersion?.addEventListener("click", () => {
+    copySidebarVersion();
+  });
+  sidebarVersion?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      copySidebarVersion();
+    }
   });
   settingsCheckUpdatesBtn?.addEventListener("click", () => {
     runCheck().catch((err) => reportError(t("updates.title"), err));

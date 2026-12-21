@@ -306,6 +306,24 @@
     color: var(--on-surface-variant);
   }
 
+  .sidebar-app-version.is-copyable {
+    display: inline-flex;
+    align-items: center;
+    margin: 8px 10px 4px;
+    padding: 3px 8px;
+    border-radius: 6px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 140ms ease, color 140ms ease;
+  }
+
+  .sidebar-app-version.is-copyable:hover,
+  .sidebar-app-version.is-copyable:focus-visible {
+    background: var(--surface-container-high, rgba(80, 96, 236, 0.08));
+    color: var(--on-surface);
+    outline: none;
+  }
+
   .app-shell.is-sidebar-collapsed .sidebar-app-version {
     display: none;
   }
