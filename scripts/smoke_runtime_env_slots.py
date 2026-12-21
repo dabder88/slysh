@@ -53,19 +53,32 @@ def main() -> int:
         stale = home / ".venv-engine-deadbeefdeadbeef"
         stale.mkdir(parents=True)
         keep_other = home / ".venv-engine-bbbbbbbbbbbbbbbb"
-        keep_other.mkdir(parents=True, exist_ok=True)
+        (keep_other / "Scripts").mkdir(parents=True, exist_ok=True)
+        (keep_other / "Scripts" / "python.exe").write_bytes(b"")
         runtime_env.write_runtime_manifest(active_slot=keep_other.name)
-        removed = runtime_env.prune_stale_engine_venv_slots()
-        if stale.name not in removed:
-            return _fail(f"expected stale slot pruned, removed={removed}")
-        if not stale.is_dir():
-            pass
-        elif stale.exists():
+
+        # With keep_previous=True, previous slot stays while unrelated stale slot is pruned.
+        if slot.name not in runtime_env.engine_venv_slot_names_to_keep(keep_previous=True):
+            return _fail("previous active slot should be kept when keep_previous=True")
+        removed_keep_prev = runtime_env.prune_stale_engine_venv_slots(keep_previous=True)
+        if stale.name not in removed_keep_prev:
+            return _fail(f"expected stale slot pruned, removed={removed_keep_prev}")
+        if stale.exists():
             return _fail("stale slot dir still exists")
         if not keep_other.is_dir():
             return _fail("kept slot was removed")
-        if slot.is_dir() and slot.name not in runtime_env.engine_venv_slot_names_to_keep():
-            return _fail("previous active slot should be kept")
+
+        # Default prune (after verified activation) reclaims superseded previous slot too.
+        fp_b = "b" * 64
+        with patch("slysh.updates.uv_lock_fingerprint", return_value=fp_b):
+            removed_prev = runtime_env.prune_stale_engine_venv_slots()
+            if slot.name not in removed_prev:
+                return _fail(f"expected previous slot pruned, removed={removed_prev}")
+            if slot.exists():
+                return _fail("previous slot dir still exists after default prune")
+            data4 = runtime_env.read_runtime_manifest()
+            if data4.get("previous_engine_venv") is not None:
+                return _fail(f"expected previous_engine_venv cleared, got {data4}")
 
     print("smoke_runtime_env_slots: OK")
     return 0

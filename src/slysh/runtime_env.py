@@ -203,7 +203,9 @@ def ensure_engine_venv(uv: str, target: Path | None = None) -> Path:
     return py
 
 
-def write_runtime_manifest(*, active_slot: str | None = None) -> None:
+def write_runtime_manifest(
+    *, active_slot: str | None = None, clear_previous: bool = False
+) -> None:
     if not use_split_engine_venv():
         return
     from slysh.updates import uv_lock_fingerprint
@@ -214,15 +216,17 @@ def write_runtime_manifest(*, active_slot: str | None = None) -> None:
         target = resolve_engine_venv_target()
         slot = target.name
     prev_slot = previous.get("active_engine_venv")
+    if clear_previous:
+        next_previous = None
+    elif active_slot and prev_slot and prev_slot != active_slot:
+        next_previous = prev_slot
+    else:
+        next_previous = previous.get("previous_engine_venv")
     payload = {
         "ui_venv": UI_VENV_DIR,
         "engine_venv": ENGINE_VENV_DIR,
         "active_engine_venv": slot,
-        "previous_engine_venv": (
-            prev_slot
-            if active_slot and prev_slot and prev_slot != active_slot
-            else previous.get("previous_engine_venv")
-        ),
+        "previous_engine_venv": next_previous,
         "lock_fingerprint": uv_lock_fingerprint(),
     }
     path = install_root() / RUNTIME_MANIFEST
@@ -245,11 +249,12 @@ def read_runtime_manifest() -> dict:
     return data if isinstance(data, dict) else {}
 
 
-def engine_venv_slot_names_to_keep() -> set[str]:
-    """Dirs under install root that must not be pruned (active, rollback, target, legacy)."""
+def engine_venv_slot_names_to_keep(*, keep_previous: bool = False) -> set[str]:
+    """Dirs under install root that must not be pruned (active, target, legacy, optionally previous)."""
     manifest = read_runtime_manifest()
     keep: set[str] = set()
-    for key in ("active_engine_venv", "previous_engine_venv"):
+    keys = ("active_engine_venv", "previous_engine_venv") if keep_previous else ("active_engine_venv",)
+    for key in keys:
         name = str(manifest.get(key) or "").strip()
         if name:
             keep.add(name)
@@ -278,12 +283,17 @@ def engine_slot_needs_resync() -> bool:
     return False
 
 
-def prune_stale_engine_venv_slots() -> list[str]:
-    """Delete old ``.venv-engine-<fp>`` dirs after a successful slot switch (installed layout)."""
+def prune_stale_engine_venv_slots(*, keep_previous: bool = False) -> list[str]:
+    """Delete old ``.venv-engine-<fp>`` dirs after a successful slot switch (installed layout).
+
+    By default ``keep_previous=False`` also reclaims the superseded rollback slot (~8 GB)
+    once the new slot has been verified and activated, and clears ``previous_engine_venv``
+    in ``runtime-env.json``.
+    """
     if not use_split_engine_venv():
         return []
     root = install_root()
-    keep = engine_venv_slot_names_to_keep()
+    keep = engine_venv_slot_names_to_keep(keep_previous=keep_previous)
     removed: list[str] = []
     try:
         entries = list(root.iterdir())
@@ -298,6 +308,26 @@ def prune_stale_engine_venv_slots() -> list[str]:
         try:
             shutil.rmtree(child)
             removed.append(child.name)
+            logging.info("pruned stale engine venv slot %s", child.name)
         except OSError:
             logging.warning("could not remove stale engine venv %s", child, exc_info=True)
+    if not keep_previous:
+        manifest = read_runtime_manifest()
+        prev_name = str(manifest.get("previous_engine_venv") or "").strip()
+        if prev_name and (prev_name in removed or not (root / prev_name).exists()):
+            write_runtime_manifest(clear_previous=True)
     return removed
+
+
+def prune_stale_engine_venv_slots_if_synced() -> list[str]:
+    """Startup cleanup: reclaim leftover ``.venv-engine-*`` dirs when active slot matches current lock."""
+    if not use_split_engine_venv():
+        return []
+    manifest = read_runtime_manifest()
+    active_name = str(manifest.get("active_engine_venv") or "").strip()
+    target_name = resolve_engine_venv_target().name
+    if not active_name or active_name != target_name:
+        return []
+    if not _venv_python(install_root() / active_name).is_file():
+        return []
+    return prune_stale_engine_venv_slots(keep_previous=False)

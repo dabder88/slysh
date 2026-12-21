@@ -566,6 +566,16 @@ def main() -> None:
         except Exception:
             logging.debug("window.resize not available", exc_info=True)
 
+        def _bg_prune_stale_slots() -> None:
+            try:
+                from slysh.runtime_env import prune_stale_engine_venv_slots_if_synced
+
+                prune_stale_engine_venv_slots_if_synced()
+            except Exception:
+                logging.debug("background engine slot prune skipped", exc_info=True)
+
+        threading.Thread(target=_bg_prune_stale_slots, daemon=True).start()
+
     window.events.loaded += on_loaded
 
     exit_prompt_lock = threading.Lock()

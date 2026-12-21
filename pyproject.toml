@@ -1,6 +1,6 @@
 [project]
 name = "slysh"
-version = "1.0.9"
+version = "1.0.10"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "certifi>=2024.8.30",
