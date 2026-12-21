@@ -257,6 +257,10 @@
     "engineHideLog": "Hide log",
     "engineCopyLog": "Copy logs",
     "engineLogCopied": "Logs copied to clipboard",
+    "engineInstallFailedBadge": "Installation failed",
+    "engineInstallDoneBadge": "Installation complete",
+    "engineInstallRetry": "Try again",
+    "engineInstallClose": "Close",
     "bootBadge": "Desktop",
     "bootLoading": "Starting Slysh!…"
   },

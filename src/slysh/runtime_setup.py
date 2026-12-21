@@ -545,7 +545,7 @@ def setup_status(python: str | None = None, runner=None) -> dict:
         "dismissed": is_later_dismissed(),
         "pending_model_setup": is_pending_model_setup(),
         "log_tail": _read_log_tail(
-            ENGINE_SETUP_LOG_TAIL_INSTALL if installing else 4000
+            ENGINE_SETUP_LOG_TAIL_INSTALL if installing else 16384
         )
         if installing or error
         else "",
@@ -714,7 +714,22 @@ def _run_install() -> None:
         with _lock:
             _install["returncode"] = proc.returncode
             if proc.returncode != 0:
-                _install["error"] = f"uv sync завершился с кодом {proc.returncode}"
+                tail = _read_log_tail(4000)
+                if "No space left on device" in tail or "There is not enough space" in tail:
+                    _install["error"] = (
+                        f"Недостаточно места на диске (uv sync, код {proc.returncode}). "
+                        "Освободите около 10 ГБ и нажмите «Повторить»."
+                    )
+                elif "Git executable not found" in tail:
+                    _install["error"] = (
+                        f"Требуется Git (uv sync, код {proc.returncode}). "
+                        "Обновите Slysh до последней версии."
+                    )
+                else:
+                    _install["error"] = (
+                        f"Установка пакетов завершилась с ошибкой (код {proc.returncode}). "
+                        "Проверьте интернет, отключите VPN и нажмите «Повторить»."
+                    )
             else:
                 probe_exe: str | None = None
                 if engine_target is not None:

@@ -257,6 +257,10 @@
     "engineHideLog": "Скрыть лог",
     "engineCopyLog": "Копировать логи",
     "engineLogCopied": "Логи скопированы в буфер обмена",
+    "engineInstallFailedBadge": "Ошибка установки",
+    "engineInstallDoneBadge": "Установка завершена",
+    "engineInstallRetry": "Повторить",
+    "engineInstallClose": "Закрыть",
     "bootBadge": "Десктоп",
     "bootLoading": "Запуск Slysh!…"
   },

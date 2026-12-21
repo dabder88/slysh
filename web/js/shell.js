@@ -2476,10 +2476,16 @@ function initEngineSetup() {
   const confirmLaterBtn = document.getElementById("engine-packages-confirm-later");
   const logEl = document.getElementById("engine-setup-log");
   const logCopyBtn = document.getElementById("engine-setup-log-copy");
+  const installPillEl = document.getElementById("engine-setup-installing-pill");
   const installBadgeEl = document.getElementById("engine-setup-installing-badge");
   const installTitleEl = document.getElementById("engine-setup-install-title");
+  const installCloseBtn = document.getElementById("engine-setup-install-close");
+  const installErrorActions = document.getElementById("engine-setup-install-error-actions");
+  const installRetryBtn = document.getElementById("engine-setup-install-retry");
+  const installDismissBtn = document.getElementById("engine-setup-install-dismiss");
   const statusEl = document.getElementById("engine-setup-status");
   const progressWrap = document.getElementById("engine-setup-progress-wrap");
+  const progressBarBox = document.getElementById("engine-setup-progress-bar-box");
   const progressEl = document.getElementById("engine-setup-progress");
   const progressFill = document.getElementById("engine-setup-progress-fill");
   const progressPct = document.getElementById("engine-setup-progress-pct");
@@ -2501,6 +2507,7 @@ function initEngineSetup() {
   const settingsLogCopyBtn = document.getElementById("engine-setup-settings-log-copy");
   const settingsError = document.getElementById("engine-setup-settings-error");
   let latestEngineLogText = "";
+  let lastInstallWasResync = false;
   let pollTimer = null;
   let logExpanded = false;
   let firstRunInstall = false;
@@ -2729,12 +2736,15 @@ function initEngineSetup() {
       progressSummary.hidden = !status.installing || !summary;
       progressSummary.textContent = summary;
     }
+    if (progressBarBox) {
+      progressBarBox.hidden = Boolean(!status.installing && status.error);
+    }
     if (progressLabel) {
       if (status.installing) {
         const pkg = String(ip.current_package || "").trim();
         progressLabel.textContent =
           pkg || ip.message || t("firstRun.engineProgressWorking");
-      } else if (showProgress) {
+      } else if (showProgress && !status.error) {
         progressLabel.textContent = t("firstRun.engineProgressWorking");
       } else {
         progressLabel.textContent = "";
@@ -2808,6 +2818,10 @@ function initEngineSetup() {
   }
 
   function setInstallModeCopy(isResync) {
+    lastInstallWasResync = Boolean(isResync);
+    if (installPillEl) {
+      installPillEl.classList.remove("is-error", "is-success");
+    }
     if (installBadgeEl) {
       installBadgeEl.textContent = t(
         isResync ? "updates.engineResyncBadge" : "firstRun.engineInstallingBadge",
@@ -2817,6 +2831,34 @@ function initEngineSetup() {
       installTitleEl.textContent = t(
         isResync ? "updates.engineResyncTitle" : "firstRun.engineInstallTitle",
       );
+    }
+  }
+
+  function syncInstallErrorAndBadgeUi(status) {
+    const isErr = Boolean(!status.installing && status.error);
+    const isDone = Boolean(!status.installing && !status.error && status.engine_packages);
+    if (installPillEl) {
+      installPillEl.classList.toggle("is-error", isErr);
+      installPillEl.classList.toggle("is-success", isDone);
+    }
+    if (installBadgeEl) {
+      if (isErr) {
+        installBadgeEl.textContent = t("firstRun.engineInstallFailedBadge");
+      } else if (isDone) {
+        installBadgeEl.textContent = t("firstRun.engineInstallDoneBadge");
+      } else {
+        installBadgeEl.textContent = t(
+          lastInstallWasResync
+            ? "updates.engineResyncBadge"
+            : "firstRun.engineInstallingBadge",
+        );
+      }
+    }
+    if (installCloseBtn) {
+      installCloseBtn.hidden = Boolean(status.installing);
+    }
+    if (installErrorActions) {
+      installErrorActions.hidden = !isErr;
     }
   }
 
@@ -2852,23 +2894,30 @@ function initEngineSetup() {
       }
     }
     applyInstallProgress(status);
+    syncInstallErrorAndBadgeUi(status);
     const justFinished =
       wasInstalling && !status.installing && Boolean(status.engine_packages);
     wasInstalling = Boolean(status.installing);
     if (statusEl && !justFinished) {
-      if (status.engine_packages && !status.installing) {
+      if (status.engine_packages && !status.installing && !status.error) {
         statusEl.hidden = false;
+        statusEl.classList.remove("is-error");
+        statusEl.classList.add("is-success");
         statusEl.textContent = status.pending_model_setup
           ? t("firstRun.engineInstallDone")
           : t("settings.readyToTranscribe");
       } else if (status.error) {
         statusEl.hidden = false;
+        statusEl.classList.remove("is-success");
+        statusEl.classList.add("is-error");
         statusEl.textContent = status.error;
       } else if (status.installing) {
         statusEl.hidden = true;
+        statusEl.classList.remove("is-success", "is-error");
         statusEl.textContent = "";
       } else {
         statusEl.hidden = true;
+        statusEl.classList.remove("is-success", "is-error");
         statusEl.textContent = "";
       }
     }
@@ -3113,6 +3162,28 @@ function initEngineSetup() {
   });
   settingsLogCopyBtn?.addEventListener("click", () => {
     copyEngineLog();
+  });
+  function closeInstallErrorModal() {
+    if (wasInstalling) {
+      return;
+    }
+    if (modal) {
+      modal.hidden = true;
+    }
+    setEngineSetupPhase("choose");
+  }
+  installCloseBtn?.addEventListener("click", () => closeInstallErrorModal());
+  installDismissBtn?.addEventListener("click", () => closeInstallErrorModal());
+  installRetryBtn?.addEventListener("click", () => {
+    if (lastInstallWasResync) {
+      startEngineRepair({ auto: false }).catch((err) =>
+        reportError(t("settings.engineSetup"), err),
+      );
+    } else {
+      startInstall(firstRunInstall).catch((err) =>
+        reportError(t("settings.engineSetup"), err),
+      );
+    }
   });
 
   logToggle?.addEventListener("click", () => {

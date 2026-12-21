@@ -1,6 +1,6 @@
 [project]
 name = "slysh"
-version = "1.0.11"
+version = "1.0.12"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "certifi>=2024.8.30",
@@ -18,7 +18,7 @@ engine = [
   "torchaudio==2.8.0",
   "faster-whisper>=1.1",
   "openai-whisper>=20240930",
-  "gigaam @ git+https://github.com/salute-developers/GigaAM.git",
+  "gigaam @ https://github.com/salute-developers/GigaAM/archive/559d88d6b72541412743929f633a6ae7c9950b85.zip",
 ]
 diarization = [
   "nemo-toolkit-asr[asr]==2.8.0rc2",

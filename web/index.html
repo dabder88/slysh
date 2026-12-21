@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <title>Slysh!</title>
   <link rel="icon" href="/branding/favicon-32.png" type="image/png" sizes="32x32">
-  <link rel="stylesheet" href="/app.css?v=156">
+  <link rel="stylesheet" href="/app.css?v=157">
   <style>
     .boot-error {
       position: fixed;
@@ -1527,12 +1527,17 @@
       </div>
       <div id="engine-setup-step-install" hidden>
         <div class="p-6 pb-3 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <span class="onboarding-badge font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 font-mono flex items-center gap-1.5">
-              <span class="w-2 h-2 rounded-full bg-blue-600 animate-pulse" aria-hidden="true"></span>
+          <div class="flex items-center justify-between gap-2">
+            <span id="engine-setup-installing-pill" class="onboarding-badge engine-setup-installing-pill font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/80 font-mono flex items-center gap-1.5">
+              <span id="engine-setup-installing-dot" class="w-2 h-2 rounded-full bg-blue-600 animate-pulse" aria-hidden="true"></span>
               <span id="engine-setup-installing-badge" data-i18n="firstRun.engineInstallingBadge">Выполняется установка</span>
             </span>
-            <span class="onboarding-meta font-mono text-slate-400">uv sync</span>
+            <div class="flex items-center gap-2">
+              <span class="onboarding-meta font-mono text-slate-400">uv sync</span>
+              <button type="button" id="engine-setup-install-close" class="w-7 h-7 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-400 hover:text-slate-700 transition text-xs" data-i18n-title="page.4ae50d30739d" title="Закрыть" aria-label="Закрыть" hidden>
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+              </button>
+            </div>
           </div>
           <h2 id="engine-setup-install-title" class="onboarding-title tracking-tight" data-i18n="firstRun.engineInstallTitle">Загрузка программ для локальной расшифровки</h2>
         </div>
@@ -1553,12 +1558,14 @@
           </div>
         </div>
         <div id="engine-setup-progress-wrap" class="engine-setup-progress-wrap p-6 space-y-3" hidden>
-          <div class="flex items-center justify-between onboarding-meta">
-            <span id="engine-setup-progress-label" class="font-mono font-bold text-slate-800 engine-setup-progress-label"></span>
-            <span id="engine-setup-progress-pct" class="font-mono font-bold text-blue-600"></span>
-          </div>
-          <div class="w-full h-3 rounded-full bg-slate-100 p-0.5 border border-slate-200 overflow-hidden">
-            <div id="engine-setup-progress-fill" class="h-full bg-blue-600 slysh-progress-animated rounded-full transition-all duration-300" style="width: 35%;"></div>
+          <div id="engine-setup-progress-bar-box" class="space-y-2.5">
+            <div class="flex items-center justify-between onboarding-meta">
+              <span id="engine-setup-progress-label" class="font-mono font-bold text-slate-800 engine-setup-progress-label"></span>
+              <span id="engine-setup-progress-pct" class="font-mono font-bold text-blue-600"></span>
+            </div>
+            <div class="w-full h-3 rounded-full bg-slate-100 p-0.5 border border-slate-200 overflow-hidden">
+              <div id="engine-setup-progress-fill" class="h-full bg-blue-600 slysh-progress-animated rounded-full transition-all duration-300" style="width: 35%;"></div>
+            </div>
           </div>
           <progress id="engine-setup-progress" class="engine-setup-progress settings-bento-progress-native" max="100" aria-hidden="true"></progress>
           <p id="engine-setup-progress-summary" class="hint engine-setup-progress-summary text-slate-500" hidden></p>
@@ -1576,7 +1583,11 @@
             <span data-i18n="firstRun.engineCopyLog">Копировать логи</span>
           </button>
         </div>
-        <p id="engine-setup-status" class="hint px-6 pb-4 text-emerald-700" hidden></p>
+        <p id="engine-setup-status" class="hint engine-setup-status-box px-6 pb-4" hidden aria-live="polite"></p>
+        <div id="engine-setup-install-error-actions" class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5" hidden>
+          <button type="button" id="engine-setup-install-dismiss" class="onboarding-btn-ghost rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-200/70 transition" data-i18n="firstRun.engineInstallClose">Закрыть</button>
+          <button type="button" id="engine-setup-install-retry" class="onboarding-btn-primary rounded-xl bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition active:scale-[0.98]" data-i18n="firstRun.engineInstallRetry">Повторить</button>
+        </div>
       </div>
     </div>
   </div>
@@ -2580,7 +2591,7 @@
       "/js/orphan-files-table.js": "/js/orphan-files-table.js?v=46",
       "/js/queue.js": "/js/queue.js?v=53",
       "/js/router.js": "/js/router.js?v=53",
-      "/js/shell.js": "/js/shell.js?v=100",
+      "/js/shell.js": "/js/shell.js?v=101",
       "/js/state.js": "/js/state.js?v=45",
       "/js/transcripts.js": "/js/transcripts.js?v=48",
       "/js/version.js": "/js/version.js?v=45",
